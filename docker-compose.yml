@@ -1,0 +1,38 @@
+services:
+  # Blue/green: Caddy lists green first, blue second,
+  # health-checked on /health. Deploy = update bridge.py,
+  # restart green, check, then restart blue. Rollback = swap
+  # the Caddy upstream order, or restore the previous bridge.py.
+  recipes-bridge:
+    image: python:3.12-alpine
+    container_name: recipes-bridge
+    restart: unless-stopped
+    command: ["python3", "/app/bridge.py"]
+    environment:
+      - MEALIE_URL=http://mealie:9000
+      - AUTH_URL=http://zayi-auth:5072
+    volumes:
+      - ./bridge.py:/app/bridge.py:ro
+      - ./service-secret.txt:/app/service-secret.txt:ro
+      - ./mealie-token.txt:/app/mealie-token.txt:ro
+      - ./app-data:/app/app-data
+      - ./app-update:/app/app-update:ro
+    networks: [zayi-web]
+  recipes-bridge-green:
+    image: python:3.12-alpine
+    container_name: recipes-bridge-green
+    restart: unless-stopped
+    command: ["python3", "/app/bridge.py"]
+    environment:
+      - MEALIE_URL=http://mealie:9000
+      - AUTH_URL=http://zayi-auth:5072
+    volumes:
+      - ./bridge.py:/app/bridge.py:ro
+      - ./service-secret.txt:/app/service-secret.txt:ro
+      - ./mealie-token.txt:/app/mealie-token.txt:ro
+      - ./app-data:/app/app-data
+      - ./app-update:/app/app-update:ro
+    networks: [zayi-web]
+networks:
+  zayi-web:
+    external: true
