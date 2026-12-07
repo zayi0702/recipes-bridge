@@ -32,7 +32,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 PORT = int(os.environ.get("PORT", "8080"))
 MEALIE_URL = os.environ.get("MEALIE_URL", "http://mealie:9000").rstrip("/")
 AUTH_URL = os.environ.get("AUTH_URL", "http://zayi-auth:5072").rstrip("/")
@@ -1093,6 +1093,14 @@ class Handler(BaseHTTPRequestHandler):
         url = str(self.read_json().get("url", "")).strip()
         if not re.match(r"^https?://", url):
             return self.send_json({"error": "bad link"}, 400)
+        # Same link twice saves once. The index knows source URLs.
+        ensure_index()
+        for card in _index["cards"]:
+            if card.get("source_url") == url:
+                return self.send_json({
+                    "ok": True, "link_only": False,
+                    "slug": card["slug"], "title": card["title"],
+                    "already_saved": True})
         try:
             slug = mealie("POST", "/recipes/create/url",
                           {"url": url}, timeout=90)
